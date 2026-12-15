@@ -1,0 +1,52 @@
+name: tests
+
+on:
+  push:
+    branches: [main, portfolio-polish]
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      MONGODB_SERVICE: localhost
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start MongoDB
+        run: |
+          docker network create songs-net
+          docker run -d --name mongo --network songs-net mongo:7
+      - name: Build the image
+        run: docker build -t songs .
+      - name: Run it and call the API
+        run: |
+          docker run -d --name songs --network songs-net -e MONGODB_SERVICE=mongo -p 8080:8080 songs
+          for i in $(seq 1 60); do curl -fs localhost:8080/health && break; sleep 1; done
+          echo
+          curl -fs localhost:8080/health | grep -q '"OK"'
+          curl -fs localhost:8080/count | grep -q '"count":20'
+          curl -fs localhost:8080/song/1 | grep -q '"id":1'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/song/999999)" = 404
+      - name: Container log
+        if: always()
+        run: docker logs songs
