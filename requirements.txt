@@ -6,7 +6,7 @@ pymongo
 # Build dependencies
 Flask==2.1.2
 Flask-SQLAlchemy==2.5.1
-psycopg2-binary==2.9.3
+psycopg2-binary>=2.9.3  # 2.9.3 has no wheels for Python 3.11+, which the OpenShift builder may use
 python-dotenv==0.20.0
 Flask-Talisman
 Flask-CORS
