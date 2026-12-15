@@ -34,7 +34,8 @@ else:
     url = f"mongodb://{mongodb_service}"
 
 
-print(f"connecting to url: {url}")
+# Log the server only: the URL may hold the password.
+print(f"connecting to MongoDB at {mongodb_service}")
 
 try:
     client = MongoClient(url)
