@@ -2,7 +2,7 @@ name: tests
 
 on:
   push:
-    branches: [main, portfolio-polish]
+    branches: [main]
     paths-ignore: ["**.md"]
   pull_request:
   workflow_dispatch:
